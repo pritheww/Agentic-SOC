@@ -1,0 +1,30 @@
+# VM disks, images and installers (never commit these)
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.ova
+*.ovf
+*.iso
+*.7z
+*.sav
+VMs/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets and local config
+.env
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+
+# Editor / OS clutter
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini

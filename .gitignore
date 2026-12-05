@@ -36,3 +36,9 @@ agentic_soc_*plan*.md
 # Local notes (not published)
 *.local.md
 
+
+# Generated locally by each user (not published): data, results, live runs, dashboard
+data/
+results/
+lab/data/
+dashboard/index.html

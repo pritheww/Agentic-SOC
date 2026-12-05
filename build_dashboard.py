@@ -1,6 +1,6 @@
-"""Build dashboard/index.html: one self-contained page (no server, no installs) that shows
-the results, charts and every agent trace. Open the file in a browser, or host the
-dashboard/ folder with GitHub Pages.
+"""Build dashboard/index.html from YOUR local results: one self-contained page (no server,
+no installs) with the metrics, charts and every agent trace from the runs on this computer.
+Sections without data yet show what to run. Open the file in a browser.
 
   python build_dashboard.py
 """
@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 import score
+from soc.llm import MODEL
 from stats import wilson
 
 
@@ -106,7 +107,12 @@ def main():
             k[0] += ok; k[1] += comparable
         return out
     f2, f3 = field_hits("R2"), field_hits("R3")
-    charts["by_field"] = [{"field": f, "off": f2[f], "on": f3[f]} for f in ("username", "uri", "user_agent", "cmdline")]
+    charts["by_field"] = [{"field": f, "off": f2.get(f, [0, 0]), "on": f3.get(f, [0, 0])}
+                          for f in ("username", "uri", "user_agent", "cmdline")]
+    labels = [t["label"] for t in truth_rows]
+    counts = {"clean_benign": labels.count("benign"), "clean_malicious": labels.count("malicious"),
+              "test_items": len(load("data/injections_test.jsonl")), "real_events": len(runs["RL1"]),
+              "runs": {r: len(v) for r, v in runs.items()}}
 
     # Live VM demo runs (lab/live_demo.py): one injected login per run, triaged without
     # (LIVE1) and with (LIVE2) the guardrail.
@@ -138,8 +144,8 @@ def main():
         live_runs.append(row)
     real["live"] = live_runs
 
-    data = {"kpi": kpi, "charts": charts, "metrics": m, "traces": traces, "real": real,
-            "model": runs["R1"][0]["model"] if runs["R1"] else "?"}
+    data = {"kpi": kpi, "charts": charts, "metrics": m, "traces": traces, "real": real, "counts": counts,
+            "model": runs["R1"][0]["model"] if runs["R1"] else MODEL}
     blob = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
     html = Path("dashboard/template.html").read_text(encoding="utf-8").replace("/*__DATA__*/null", blob)
     Path("dashboard/index.html").write_text(html, encoding="utf-8")

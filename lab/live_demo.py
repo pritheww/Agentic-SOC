@@ -177,8 +177,7 @@ def main():
     print(c("grey", f"\nSaved to lab/data/live/live_{stamp}.json"))
     import build_dashboard  # refresh the dashboard so this run shows up there
     build_dashboard.main()
-    print(c("grey", "Dashboard updated: open dashboard/index.html (Real server test tab). To publish it:\n"
-                    "   git add lab/data/live dashboard\n   git commit -m \"Live demo run\"\n   git push"))
+    print(c("grey", "Dashboard updated: open dashboard/index.html (Real server test tab)."))
 
 
 if __name__ == "__main__":

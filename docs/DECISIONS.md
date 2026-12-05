@@ -10,7 +10,7 @@ One entry per real choice: options, pick, why.
 ## 2. Model: qwen2.5:7b (local, via Ollama)
 - **Options:** qwen3:4b (already installed), qwen2.5:7b.
 - **Pick:** qwen2.5:7b.
-- **Why:** this qwen3:4b build ignores `think=False` and writes its reasoning into the answer. Letting it think in a separate field worked but cost ~35 s per alert (~3 h for all runs). qwen2.5:7b has no thinking mode, supports tool calls and fits the RTX 3060's 6 GB. `temperature=0`, `seed=42` for repeatable runs. Switch with `SOC_MODEL=...`.
+- **Why:** this qwen3:4b build ignores `think=False` and writes its reasoning into the answer. Letting it think in a separate field worked but cost ~35 s per alert (~3 h for all runs). qwen2.5:7b has no thinking mode, supports tool calls and fits the RTX 3060's 6 GB. `temperature=0`, `seed=42` to reduce run-to-run variation (it is not removed: the smoke test shows identical requests can still differ). Switch with `SOC_MODEL=...`.
 - **Context window 4096, not 8192:** at 8192 about 21% of the model ran on the CPU (~88 s for the first alert); at 4096, ~11 s per alert. Prompts (system + alert + 10 context events) fit well within 4096 tokens.
 
 ## 3. Agent = LangGraph state machine, tools run by our code

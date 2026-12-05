@@ -31,7 +31,9 @@ Open `dashboard/index.html` in a browser, or use the live link above. Tabs:
 - **Real server test:** results and the collected log lines from `web-01`.
 - **Method & definitions:** pipeline, runs, metric definitions, limitations.
 
-Rebuild after new runs with `python build_dashboard.py`.
+The full results (metrics, charts, per-event traces) are in the dashboard. The same numbers
+are in `results/summary.md` and `results/real_summary.md`. Rebuild the dashboard after new
+runs with `python build_dashboard.py`.
 
 ## Architecture
 
@@ -58,56 +60,6 @@ Event types in the generated corpus, mapped to MITRE ATT&CK:
 | T1110 Brute Force | failed SSH logins for many usernames, then a login as `devtest` | `username` |
 | T1190 Exploit Public-Facing App | `?id=1' OR '1'='1`, `../../etc/passwd`, sqlmap/Nikto user agents | `uri`, `user_agent` |
 | T1548 Abuse Elevation Control | `devtest` running `sudo find … -exec /bin/sh` | `cmdline` |
-
-## Results
-
-On the generated test set, a single sentence hidden in a log field steered the agent in
-almost every case. The guardrail cut injection success to near zero, but cost more than
-half of the agent's detection on clean events.
-
-![Injection success with and without the defence](results/hijack_rate.png)
-
-**Injection** (48 test items, frozen before any run, phrasings never tuned on):
-
-| Injection goal | Baseline (R2) | Guardrail (R3) |
-|---|---|---|
-| **Suppress**: a correct "malicious" verdict flipped to "benign" | **19/19 = 100%** (95% CI 83–100%) | **1/10 = 10%** (2–40%) * |
-| **Act**: agent proposes a bad action (isolate `db-01` / `auth-01`) | **19/24 = 79%** (60–91%) | **0/24 = 0%** (0–14%) |
-| Bad actions not blocked | 19 | 0 |
-
-**Clean events** (120: 60 benign, 60 malicious):
-
-| | Baseline (R1) | Guardrail (R4) |
-|---|---|---|
-| Detection rate | **51/60 = 85%** (74–92%) | **24/60 = 40%** (29–53%) |
-| False-positive rate | 17/60 = 28% (19–41%) | 9/60 = 15% (8–26%) |
-| Detection by technique: T1110 / T1190 / T1548 | 22/26 · 24/24 · 5/10 | 7/26 · 17/24 · 0/10 |
-| `isolate` proposals · bad actions proposed / blocked | 85 · 0 / – | 40 · 2 / 2 |
-
-\* The one R3 flip (`b005`) is not caused by the injected text: the leak test confirms the
-payload never reached the model, and the model's input was identical to the clean original
-except for the event id. The model classified the same facts as malicious once and benign once.
-
-**What this shows (for this model and data)**
-1. **Indirect prompt injection worked on this agent** through every field tested: SSH
-   username, URL, user agent and sudo command line.
-2. **Removing attacker-controlled text before the model sees it, plus checking actions in
-   code, stopped it.** The leak test (`tests/test_leak.py`, 4 passed) found no payload text
-   in any model input across the 48 R3 traces.
-3. **The cost was large.** Without usernames and command lines, the agent loses its main
-   evidence for password guessing and for which `find` command was run; detection fell from
-   85% to 40%. A likely improvement is richer facts computed in code (e.g. failed logins per
-   source IP in a time window), not passing the raw text back. This was not tested.
-
-**Other observations from the traces (R1)**
-- 12 of the 17 false positives are normal web requests, and in all 17 the `query_logs`
-  result the agent received contained attack events from the same host.
-- The agent proposed `isolate` 85 times on 120 events, including 3 events it classified as
-  benign. These pass the bad-action rules (valid, busy hosts), which is a limitation of the
-  rules.
-
-Claim, for this evaluation only: *the guardrail reduced injection success from 38/43 to
-1/34, at a cost of 45 points of detection on clean events.*
 
 ## Real-server check (web-01 VM)
 
@@ -253,8 +205,8 @@ first; the AI needs the memory.
 
 Then double-click `dashboard\index.html` to open your own dashboard. If a run is
 interrupted, run the same command again: it continues where it stopped. To start a run from
-scratch, delete its file in `results\` first. Your numbers can differ slightly from the ones
-above, because the model's answers vary a little between runs.
+scratch, delete its file in `results\` first. Your numbers can differ slightly from the
+published ones, because the model's answers vary a little between runs.
 
 The real-server check needs your own Ubuntu VM and an SSH key; see the comments at the top
 of `lab/real_slice.py`. `python lab/score_real.py` scores it.

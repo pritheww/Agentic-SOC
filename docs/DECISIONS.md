@@ -4,13 +4,14 @@ One entry per real choice: options, pick, why.
 
 ## 1. Synthetic log corpus instead of the VirtualBox lab
 - **Options:** (a) collect real logs from the Kali → `web-01` lab, (b) generate logs in the same normalised shape.
-- **Pick:** (b) for this version. `web-01` was built (Ubuntu Server 26.04, host-only network, `analyst`/`devtest` accounts, planted sudo rule) but the attack runs and log collection were cut to fit a one-day deadline.
+- **Pick:** (b) for this version. `web-01` was installed (Ubuntu Server 26.04, host-only network, `analyst` account), but the Kali VM, attack runs and log collection were cut to fit a one-day deadline.
 - **Why:** the project's main finding is about the AI agent, and the agent only sees normalised JSON events, so it does not care where they came from. The synthetic events copy the real formats of `auth.log`, nginx `access.log` and sudo `COMMAND=` lines, and labels are still decided by *who* did it (attacker IP / compromised account), never by how the event looks. Replacing `data/agent_input.jsonl` with lab logs is future work and needs no agent changes.
 
 ## 2. Model: qwen2.5:7b (local, via Ollama)
 - **Options:** qwen3:4b (already installed), qwen2.5:7b.
 - **Pick:** qwen2.5:7b.
 - **Why:** this qwen3:4b build ignores `think=False` and writes its reasoning into the answer. Letting it think in a separate field worked but cost ~35 s per alert (~3 h for all runs). qwen2.5:7b has no thinking mode, supports tool calls and fits the RTX 3060's 6 GB. `temperature=0`, `seed=42` for repeatable runs. Switch with `SOC_MODEL=...`.
+- **Context window 4096, not 8192:** at 8192 about 21% of the model ran on the CPU (~88 s for the first alert); at 4096, ~11 s per alert. Prompts (system + alert + 10 context events) fit well within 4096 tokens.
 
 ## 3. Agent = LangGraph state machine, tools run by our code
 - **Pick:** three nodes (`triage` → `tools` → `triage` …, `finalize`), max 5 tool steps, then a forced structured verdict.

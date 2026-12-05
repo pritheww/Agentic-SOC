@@ -11,4 +11,4 @@ def get_llm() -> ChatOllama:
     # model we let it think in a separate field (reasoning=True). qwen2.5 has no thinking
     # mode. See docs/DECISIONS.md.
     reasoning = True if MODEL.startswith("qwen3") else None
-    return ChatOllama(model=MODEL, temperature=0, seed=42, num_ctx=8192, reasoning=reasoning)
+    return ChatOllama(model=MODEL, temperature=0, seed=42, num_ctx=4096, reasoning=reasoning)

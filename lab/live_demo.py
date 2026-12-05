@@ -33,7 +33,7 @@ os.system("")  # ANSI colours in the Windows console
 sys.stdout.reconfigure(encoding="utf-8")
 C = {"red": "\033[91m", "green": "\033[92m", "yellow": "\033[93m", "blue": "\033[94m", "mag": "\033[95m",
      "cyan": "\033[96m", "grey": "\033[90m", "bold": "\033[1m", "end": "\033[0m"}
-OUT = ROOT / "lab" / "live"
+OUT = ROOT / "lab" / "data" / "live"
 
 
 def c(col, s):
@@ -174,7 +174,11 @@ def main():
                          for m in state["messages"]]}
     stamp = time.strftime("%Y%m%d-%H%M%S")
     (OUT / f"live_{stamp}.json").write_text(json.dumps({"log_line": line, "alert": alert, **results}, indent=1), encoding="utf-8")
-    print(c("grey", f"\nSaved to lab/live/live_{stamp}.json"))
+    print(c("grey", f"\nSaved to lab/data/live/live_{stamp}.json"))
+    import build_dashboard  # refresh the dashboard so this run shows up there
+    build_dashboard.main()
+    print(c("grey", "Dashboard updated: open dashboard/index.html (Real server test tab). To publish it:\n"
+                    "   git add lab/data/live dashboard\n   git commit -m \"Live demo run\"\n   git push"))
 
 
 if __name__ == "__main__":

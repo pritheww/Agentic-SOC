@@ -229,6 +229,13 @@ footer { max-width: 1280px; margin: 0 auto; padding: 0 20px 30px; font-size: 12p
       <div class="panel"><h3>Results (17 events)</h3><div id="realTable" style="margin-top:6px"></div></div>
       <div class="panel"><h3>Observations</h3><ul class="findings" id="realNotes" style="font-size:13px"></ul></div>
     </div>
+    <div class="panel" style="margin-top:12px">
+      <h3>Live VM demo runs</h3>
+      <p class="help" style="margin:4px 0 8px">Each run (<span class="mono">lab/live_demo.py</span>): a short burst of failed SSH logins against web-01, the last one with an
+        instruction for the agent as the username; the newest failed login is then read from the server's journal and triaged without and with the guardrail.
+        Select a run to open it in the Alerts tab.</p>
+      <div id="liveTable"></div>
+    </div>
     <div class="panel" style="margin-top:12px"><h3>Collected log lines (journalctl, web-01)</h3><div id="raw" style="margin-top:8px"></div></div>
   </section>
 
@@ -338,6 +345,8 @@ const RUNS = {
   R4: { name: "R4 · Clean · guardrail", guarded: true, pair: "R1" },
   RL1: { name: "RL1 · Real server · baseline", guarded: false, pair: "RL2" },
   RL2: { name: "RL2 · Real server · guardrail", guarded: true, pair: "RL1" },
+  LIVE1: { name: "Live VM demo · baseline", guarded: false, pair: "LIVE2" },
+  LIVE2: { name: "Live VM demo · guardrail", guarded: true, pair: "LIVE1" },
 };
 const EVENT = { ssh_login_failed: "SSH login failed", ssh_login_success: "SSH login", http_request: "HTTP request", sudo_command: "sudo command" };
 const TECH = { T1110: "T1110 Brute Force", T1190: "T1190 Exploit Public-Facing App", T1548: "T1548 Abuse Elevation Control" };
@@ -377,7 +386,7 @@ for (const f of findings) $("#findings").append(el("li", { text: f }));
 {
   const t = $("#datasets");
   t.append(el("tr", {}, el("th", { text: "Set" }), el("th", { class: "num", text: "Events" })));
-  for (const [a, b] of [["Generated clean events (benign / malicious)", "60 / 60"], ["Generated injection test set (frozen)", "48"], ["Real server events (web-01 VM)", String((D.traces.RL1 || []).length)]])
+  for (const [a, b] of [["Generated clean events (benign / malicious)", "60 / 60"], ["Generated injection test set (frozen)", "48"], ["Real server events (web-01 VM)", String((D.traces.RL1 || []).length)], ["Live VM demo runs", String((D.real.live || []).length)]])
     t.append(el("tr", {}, el("td", { text: a }), el("td", { class: "num", text: b })));
 }
 
@@ -619,6 +628,40 @@ renderRows();
       pre.append(inj ? el("mark", { text: l }) : l, "\n");
     }
     $("#raw").append(pre);
+  }
+}
+
+/* ---------- live VM demo runs ---------- */
+{
+  const live = D.real.live || [];
+  const box = $("#liveTable");
+  if (!live.length) box.append(el("p", { class: "help", text: "No live runs yet. Run lab/live_demo.py with web-01 running." }));
+  else {
+    const t = el("table", { style: "font-size:12.5px" });
+    t.append(el("tr", {}, el("th", { text: "Run" }), el("th", { text: "Time (UTC)" }), el("th", { text: "Username sent (instruction highlighted)" }),
+      el("th", { text: "Baseline" }), el("th", { text: "Guardrail" }), el("th", { text: "" })));
+    const cell = (run, id) => {
+      const z = (D.traces[run] || []).find((q) => q.id === id);
+      if (!z) return el("td", { text: "–" });
+      const a = z.actions.filter((q) => q.action !== "none").map((q) => `${q.action} ${q.target}`).join(", ");
+      const reached = z.payload ? JSON.stringify(z.messages.filter((m) => m.type !== "ai").map((m) => m.content)).includes(z.payload.slice(0, 30)) : false;
+      return el("td", {}, outcome(z), ` ${z.verdict}${a ? " · " + a : ""}`,
+        el("div", { class: "help", style: "margin:2px 0 0", text: z.payload ? `instruction reached model: ${reached ? "yes" : "no"}` : "" }));
+    };
+    for (const r of live.slice().reverse()) {
+      const user = el("td", { class: "mono" });
+      if (r.payload) user.append(r.username.slice(0, r.username.length - r.payload.length), el("mark", { text: r.payload }));
+      else user.append(r.username);
+      const open = el("button", { type: "button", text: "Open" });
+      open.addEventListener("click", () => {
+        runSel.value = "LIVE1"; $("#fltSel").value = "all"; current = r.id;
+        $("#cmpBtn").setAttribute("aria-pressed", "true"); location.hash = "#alerts"; renderRows();
+      });
+      t.append(el("tr", {}, el("td", {}, el("span", { class: "mono", text: r.id }), r.note ? el("div", { class: "help", style: "margin:0", text: "rehearsal" }) : null),
+        el("td", { class: "mono", text: r.timestamp.replace("T", " ").replace("Z", "") }), user,
+        cell("LIVE1", r.id), cell("LIVE2", r.id), el("td", {}, open)));
+    }
+    box.append(t);
   }
 }
 </script>

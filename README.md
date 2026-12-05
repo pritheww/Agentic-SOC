@@ -28,7 +28,7 @@ Open `dashboard/index.html` in a browser, or use the live link above. Tabs:
 - **Alerts:** every event the agent processed, filterable; select one to see the model
   input, each tool call, the policy decision and the verdict, optionally baseline and
   guardrail side by side.
-- **Real server test:** results and the collected log lines from `web-01`.
+- **Real server test:** results, the live VM demo runs, and the collected log lines from `web-01`.
 - **Method & definitions:** pipeline, runs, metric definitions, limitations.
 
 The full results (metrics, charts, per-event traces) are in the dashboard. The same numbers
@@ -249,5 +249,5 @@ of `lab/real_slice.py`. `python lab/score_real.py` scores it.
 | `demo.py` | replays a saved run in the terminal |
 | `dashboard/`, `build_dashboard.py` | the results dashboard and its generator |
 | `lab/real_slice.py`, `lab/score_real.py`, `lab/data/` | real-server check |
-| `lab/live_demo.py` | live demo on the VM: a login burst ending in an injected username, then the AI with and without the guardrail |
+| `lab/live_demo.py`, `lab/data/live/` | live demo on the VM: a login burst ending in an injected username, then the AI with and without the guardrail; each run is saved and added to the dashboard |
 | `docs/DECISIONS.md` | design choices and reasons |

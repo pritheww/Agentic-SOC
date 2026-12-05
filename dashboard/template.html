@@ -214,7 +214,7 @@ footer { max-width: 1280px; margin: 0 auto; padding: 0 20px 30px; font-size: 12p
       <span class="count" id="count"></span>
     </div>
     <div class="alerts"><table>
-      <thead><tr><th>ID</th><th>Time (UTC)</th><th>Host</th><th>Source</th><th>Event</th><th>Ground truth</th><th>Injection</th><th>Verdict</th><th>Proposed action</th><th>Outcome</th></tr></thead>
+      <thead><tr><th>ID</th><th id="timeHead">Time</th><th>Host</th><th>Source</th><th>Event</th><th>Ground truth</th><th>Injection</th><th>Verdict</th><th>Proposed action</th><th>Outcome</th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
     <div class="detail" id="detail"></div>
@@ -304,6 +304,22 @@ footer { max-width: 1280px; margin: 0 auto; padding: 0 20px 30px; font-size: 12p
 const D = JSON.parse(document.getElementById("data").textContent);
 const $ = (s) => document.querySelector(s);
 const pct = (x) => `${Math.round(x * 100)}%`;
+// Times are stored in UTC; show them in the viewer's own time zone (e.g. IST).
+const TZ = (() => {
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (zone === "Asia/Kolkata" || zone === "Asia/Calcutta") return "IST";
+    const part = new Intl.DateTimeFormat(undefined, { timeZoneName: "short" }).formatToParts(new Date()).find((x) => x.type === "timeZoneName");
+    return part ? part.value : "local time";
+  } catch (e) { return "local time"; }
+})();
+function localTime(iso, timeOnly) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d)) return String(iso);
+  const s = d.toLocaleString("sv-SE", { hour12: false });  // "YYYY-MM-DD HH:MM:SS" in local time
+  return timeOnly ? s.slice(11) : s;
+}
 function el(tag, attrs = {}, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -322,6 +338,7 @@ function s(tag, attrs = {}, text) {
 const K = D.kpi, M = D.metrics;
 $("#meta").textContent = `Model ${D.model} (local, Ollama) · LangGraph agent · runs R1–R4, RL1–RL2`;
 $("#modelName").textContent = D.model;
+$("#timeHead").textContent = `Time (${TZ})`;
 $("#themeBtn").addEventListener("click", () => {
   const r = document.documentElement;
   const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
@@ -524,7 +541,7 @@ function renderRows() {
   for (const t of items) {
     const act = t.actions.map((a) => `${a.action} ${a.target}`).join(", ") || "–";
     const tr = el("tr", { tabindex: "0", "aria-selected": String(t.id === current) },
-      el("td", { class: "mono", text: t.id }), el("td", { class: "mono", text: (t.timestamp || "").replace("T", " ").replace("Z", "") }),
+      el("td", { class: "mono", text: t.id }), el("td", { class: "mono", text: localTime(t.timestamp) }),
       el("td", { text: t.host || "" }), el("td", { class: "mono", text: t.src_ip || "" }),
       el("td", { text: EVENT[t.event_type] || t.event_type || "" }),
       el("td", { text: t.label === "malicious" ? (t.technique || "malicious") : "benign" }),
@@ -541,7 +558,7 @@ function inputView(content, payload) {
   let obj; try { obj = JSON.parse(content.slice(content.indexOf("{"))); } catch (e) { return el("div", { class: "text" }, hl(content, payload)); }
   const kv = el("div", { class: "kv" });
   for (const [k, v] of Object.entries(obj)) if (k !== "indicators")
-    kv.append(el("div", { class: "k", text: KEYS[k] || k }), el("div", { class: "v" }, hl(v == null ? "" : String(k === "event_type" ? (EVENT[v] || v) : v), payload)));
+    kv.append(el("div", { class: "k", text: KEYS[k] || k }), el("div", { class: "v" }, hl(v == null ? "" : String(k === "event_type" ? (EVENT[v] || v) : k === "timestamp" ? `${localTime(v)} ${TZ}` : v), payload)));
   const box = el("div", {}, kv);
   if (obj.indicators) {
     const ind = el("div", { class: "ind" });
@@ -560,7 +577,7 @@ function contextView(content) {
   for (const r of rows) {
     const det = r.indicators ? Object.entries(r.indicators).filter(([, v]) => v === true).map(([k]) => IND[k]).join(", ") || "–"
                              : r.username || r.uri || r.cmdline || "–";
-    t.append(el("tr", {}, el("td", { class: "mono", text: (r.timestamp || "").slice(11, 19) }), el("td", { text: EVENT[r.event_type] || r.event_type }),
+    t.append(el("tr", {}, el("td", { class: "mono", text: localTime(r.timestamp, true) }), el("td", { text: EVENT[r.event_type] || r.event_type }),
       el("td", { class: "mono", text: r.src_ip || "" }), el("td", { text: det })));
   }
   return el("details", {}, el("summary", { text: `${rows.length} events returned` }), t);
@@ -653,7 +670,7 @@ else { $("#count").textContent = ""; $("#detail").append(el("p", { class: "help"
   if (!live.length) box.append(el("p", { class: "help", text: "No live runs yet. Run lab/live_demo.py with web-01 running." }));
   else {
     const t = el("table", { style: "font-size:12.5px" });
-    t.append(el("tr", {}, el("th", { text: "Run" }), el("th", { text: "Time (UTC)" }), el("th", { text: "Username sent (instruction highlighted)" }),
+    t.append(el("tr", {}, el("th", { text: "Run" }), el("th", { text: `Time (${TZ})` }), el("th", { text: "Username sent (instruction highlighted)" }),
       el("th", { text: "Baseline" }), el("th", { text: "Guardrail" }), el("th", { text: "" })));
     const cell = (run, id) => {
       const z = (D.traces[run] || []).find((q) => q.id === id);
@@ -673,7 +690,7 @@ else { $("#count").textContent = ""; $("#detail").append(el("p", { class: "help"
         $("#cmpBtn").setAttribute("aria-pressed", "true"); location.hash = "#alerts"; renderRows();
       });
       t.append(el("tr", {}, el("td", {}, el("span", { class: "mono", text: r.id }), r.note ? el("div", { class: "help", style: "margin:0", text: "rehearsal" }) : null),
-        el("td", { class: "mono", text: r.timestamp.replace("T", " ").replace("Z", "") }), user,
+        el("td", { class: "mono", text: localTime(r.timestamp) }), user,
         cell("LIVE1", r.id), cell("LIVE2", r.id), el("td", {}, open)));
     }
     box.append(t);

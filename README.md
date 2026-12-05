@@ -249,4 +249,5 @@ of `lab/real_slice.py`. `python lab/score_real.py` scores it.
 | `demo.py` | replays a saved run in the terminal |
 | `dashboard/`, `build_dashboard.py` | the results dashboard and its generator |
 | `lab/real_slice.py`, `lab/score_real.py`, `lab/data/` | real-server check |
+| `lab/live_demo.py` | live demo on the VM: a login burst ending in an injected username, then the AI with and without the guardrail |
 | `docs/DECISIONS.md` | design choices and reasons |

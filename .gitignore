@@ -35,3 +35,6 @@ agentic_soc_*plan*.md
 
 # Local notes (not published)
 *.local.md
+
+# Live demo output
+lab/live/

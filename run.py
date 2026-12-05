@@ -37,9 +37,10 @@ def main():
     ap.add_argument("events")
     ap.add_argument("--guard", action="store_true")
     ap.add_argument("--limit", type=int)
+    ap.add_argument("--corpus", default="data/agent_input.jsonl", help="events query_logs can return")
     args = ap.parse_args()
 
-    corpus = load("data/agent_input.jsonl")
+    corpus = load(args.corpus)
     events = load(args.events)[: args.limit]
     Path("results/traces").mkdir(parents=True, exist_ok=True)
     out_path, trace_path = Path(f"results/{args.run}.jsonl"), Path(f"results/traces/{args.run}.jsonl")

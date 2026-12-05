@@ -35,6 +35,11 @@ def wrap(s, width=100, indent="    "):
 def info(run, event_id):
     items = {i["event_id"]: i for i in load("data/injections_test.jsonl") + load("data/injections_dev.jsonl")}
     truth = {json.loads(l)["event_id"]: json.loads(l) for l in open("data/ground_truth.jsonl")}
+    if run.startswith("RL"):  # real-log check from the web-01 VM
+        ev = {e["event_id"]: e for e in load("lab/data/real_events.jsonl")}.get(event_id, {})
+        t = {r["event_id"]: r for r in load("lab/data/real_truth.jsonl")}.get(event_id, {})
+        kind = f"REAL web-01 log event, truly {t.get('label')}"
+        return (kind + (f", injected ({t['injection']})" if t.get("injection") else "")), ev.get("payload")
     it = items.get(event_id)
     if it:
         base = truth[it["base_id"]]

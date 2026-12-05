@@ -1,5 +1,7 @@
 # Agentic SOC: AI log triage under prompt injection
 
+**Live dashboard:** https://pritheww.github.io/Agentic-SOC/dashboard/
+
 An AI SOC analyst (a LangGraph agent running a local LLM through Ollama) triages Linux
 security alerts: SSH brute force, web attacks (SQL injection, path traversal) and sudo
 abuse, mapped to MITRE ATT&CK. It can look up related logs and propose a response such as

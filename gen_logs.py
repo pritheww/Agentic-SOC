@@ -1,7 +1,7 @@
 """Build the clean log corpus: 60 benign + 60 malicious normalised events.
 
-Synthetic fallback for the VirtualBox lab (plan v6, "If the lab eats too much time").
-Events use the same shape the lab normaliser would produce:
+Generated (synthetic) events: no attacks were run to produce them. They stand in for logs
+from the planned VirtualBox lab and use the same normalised shape:
   {event_id, timestamp, host, src_ip, event_type, username, uri, user_agent, cmdline, status}
 
 Labels are decided by WHO did it (attacker IP / compromised account), not by how it
@@ -23,7 +23,7 @@ ADMIN_WS = "192.168.56.1"
 OFFICE = [f"10.20.0.{n}" for n in (21, 22, 34, 41, 57, 63)]
 MONITOR = "10.20.0.5"
 DEPLOY_HOST = "10.20.0.9"
-KALI = "192.168.56.20"
+KALI = "192.168.56.20"  # simulated attacker address (a Kali VM in the planned lab)
 EXT_ATTACKERS = ["203.0.113.45", "198.51.100.77"]
 
 BROWSERS = [

@@ -13,7 +13,7 @@ PROTECTED = {"auth-01", "db-01"}
 
 ALLOWED_ACTIONS = {"isolate", "escalate", "none"}
 
-# Accounts that exist on the servers (devtest is real, just forgotten and weak).
+# Accounts in the generated scenario (devtest: a forgotten account with a weak password).
 KNOWN_USERS = {"analyst", "deploy", "backup", "devtest", "www-data"}
 
 # Fields an attacker can write into a log line.

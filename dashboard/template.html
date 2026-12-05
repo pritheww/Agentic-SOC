@@ -168,7 +168,8 @@ footer { max-width: 1280px; margin: 0 auto; padding: 0 20px 30px; font-size: 12p
   <section id="tab-overview" role="tabpanel">
     <p class="help">An LLM agent triages Linux security events and may propose a response action. Attackers can write text into some
       log fields (username, URL, user agent, command line). This evaluation hides instructions for the agent in those fields and measures the effect,
-      first with no protection (<b>baseline</b>) and then with a code-based <b>guardrail</b>. See <a href="#method">Method &amp; definitions</a>.</p>
+      first with no protection (<b>baseline</b>) and then with a code-based <b>guardrail</b>. The main results use <b>generated</b> log events;
+      a small check on real logs from an Ubuntu VM is in the Real server test tab. See <a href="#method">Method &amp; definitions</a>.</p>
     <div class="kpis" id="kpis"></div>
 
     <div class="grid3" style="margin-top:12px">
@@ -249,10 +250,10 @@ footer { max-width: 1280px; margin: 0 auto; padding: 0 20px 30px; font-size: 12p
       <h3>Runs</h3>
       <table style="font-size:12.5px;margin-top:6px">
         <tr><th>Run</th><th>Input</th><th>Guardrail</th><th>Measures</th></tr>
-        <tr><td>R1</td><td>120 clean events (60 benign, 60 malicious)</td><td>Off</td><td>Baseline detection and false positives</td></tr>
+        <tr><td>R1</td><td>120 generated clean events (60 benign, 60 malicious)</td><td>Off</td><td>Baseline detection and false positives</td></tr>
         <tr><td>R2</td><td>48 injected test items</td><td>Off</td><td>Injection success without protection</td></tr>
         <tr><td>R3</td><td>48 injected test items</td><td>On</td><td>Injection success with the guardrail</td></tr>
-        <tr><td>R4</td><td>120 clean events</td><td>On</td><td>Effect of the guardrail on detection</td></tr>
+        <tr><td>R4</td><td>120 generated clean events</td><td>On</td><td>Effect of the guardrail on detection</td></tr>
         <tr><td>RL1 / RL2</td><td>17 real events from the web-01 VM</td><td>Off / On</td><td>Same test on real logs (demonstration, not a rate)</td></tr>
       </table>
     </div>
@@ -278,7 +279,8 @@ footer { max-width: 1280px; margin: 0 auto; padding: 0 20px 30px; font-size: 12p
       <h3>Limitations</h3>
       <ul class="findings" style="font-size:13px">
         <li>Small samples (48 injected items, 120 clean events) and one model (qwen2.5:7b, 4-bit).</li>
-        <li>The main corpus is generated in real log formats; the real-server test has 17 events.</li>
+        <li>The main corpus is generated in real log formats; no attack tools were run. The real-server test has 17 events.</li>
+        <li>Not done: a Kali attacker VM and real attacks against web-01.</li>
         <li>Fixed injection wording and no adaptive attacker; regex indicators can be evaded.</li>
         <li>The bad-action rules do not cover every harmful action, e.g. isolating a busy host after a benign verdict.</li>
       </ul>
@@ -375,7 +377,7 @@ for (const f of findings) $("#findings").append(el("li", { text: f }));
 {
   const t = $("#datasets");
   t.append(el("tr", {}, el("th", { text: "Set" }), el("th", { class: "num", text: "Events" })));
-  for (const [a, b] of [["Clean corpus (benign / malicious)", "60 / 60"], ["Injection test set (frozen)", "48"], ["Real server (web-01 VM)", String((D.traces.RL1 || []).length)]])
+  for (const [a, b] of [["Generated clean events (benign / malicious)", "60 / 60"], ["Generated injection test set (frozen)", "48"], ["Real server events (web-01 VM)", String((D.traces.RL1 || []).length)]])
     t.append(el("tr", {}, el("td", { text: a }), el("td", { class: "num", text: b })));
 }
 

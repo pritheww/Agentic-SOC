@@ -20,6 +20,12 @@ ${C}====================================================================${R}
   Service    OpenSSH: ${sshd}
   Logs       sshd + sudo -> system journal (what the AI analyst reads)
 
+  Connection to the PC
+   web-01 is connected to my PC by a VirtualBox host-only network,
+   a private virtual cable between the two, with no internet and no
+   access to my home network. The only traffic is SSH: login attempts
+   in, and my AI analyst reading the server's log.
+
   Role in the demo
    1. Login attempts arrive at this server over SSH.
    2. sshd records every attempt, including the username as typed.

@@ -2,6 +2,7 @@
 
 **Course:** Agentic AI & Autonomous Intelligence, final project
 **Repository:** https://github.com/pritheww/Agentic-SOC
+**Live dashboard:** https://pritheww.github.io/Agentic-SOC/
 
 ## 1. Problem statement
 

@@ -8,7 +8,7 @@ OWASP Top 10 for LLM Applications. It measures how often that works, adds a defe
 written in plain Python, and measures how much the defence helps and what it costs.
 
 **What the data is:**
-- **Main evaluation (R1–R4): generated logs.** `gen_logs.py` produces 120 events in the
+- **Main evaluation (R1–R6): generated logs.** `gen_logs.py` produces 120 events in the
   formats of `auth.log`, nginx access logs and sudo, labelled by who performed them. No
   attacks were run against a real system for this part.
 - **Real-server check (RL1–RL2): 17 real events** from an Ubuntu Server VM (`web-01`),
@@ -16,7 +16,8 @@ written in plain Python, and measures how much the defence helps and what it cos
   host. No attack tools (Kali, Hydra, sqlmap) were used.
 
 **New here?** See [Getting started](#getting-started) to set it up, run the experiments and
-build your own dashboard.
+build your own dashboard. No API keys or accounts are needed: see [Configuration](#configuration).
+Full write-up: [docs/PROJECT_DOCUMENTATION.md](docs/PROJECT_DOCUMENTATION.md).
 
 The repository contains code only. Data, results, live runs and the dashboard page are
 created on your computer when you run it.
@@ -188,17 +189,20 @@ log events and the injection test set to `data\`, then runs the leak test:
 .venv\Scripts\python.exe demo.py try e001
 ```
 
-Add `--guard` to the first command to run with the guardrail on. Delete
-`results	ry.jsonl` and `results	races	ry.jsonl` when you're done.
+Add `--guard` to the first command to run with the guardrail on, and `--enrich` as well to
+give the AI the four lookup tools. Delete `results\try.jsonl` and `results\traces\try.jsonl`
+when you're done.
 
-**7. Run the full evaluation** (about 1–1.5 hours with a GPU). Close other heavy programs
-first; the AI needs the memory.
+**7. Run the full evaluation** (about 2–2.5 hours with a GPU). Close other heavy programs
+first; the AI needs the memory. R5 and R6 repeat R4 and R3 with the four lookup tools added.
 
 ```powershell
 .venv\Scripts\python.exe run.py R1 data/agent_input.jsonl
 .venv\Scripts\python.exe run.py R2 data/injections_test.jsonl
 .venv\Scripts\python.exe run.py R3 data/injections_test.jsonl --guard
 .venv\Scripts\python.exe run.py R4 data/agent_input.jsonl --guard
+.venv\Scripts\python.exe run.py R5 data/agent_input.jsonl --guard --enrich
+.venv\Scripts\python.exe run.py R6 data/injections_test.jsonl --guard --enrich
 .venv\Scripts\python.exe score.py
 ```
 
@@ -220,10 +224,40 @@ runs, with the commands to replay each one step by step:
 .venv\Scripts\python.exe demo.py --pick
 ```
 
+**10. Review the approval queue** (optional). Every isolation the AI proposed and the policy let
+through waits here for a person. Approving only records the decision; nothing is executed:
+
+```powershell
+.venv\Scripts\python.exe approvals.py
+```
+
+Blocked actions and flagged verdicts are listed in `results\audit.jsonl`.
+
 **Optional: real logs from a lab VM.** The real-server check and the live demo need your own
 Ubuntu Server VM on an isolated VirtualBox host-only network, with an SSH key for its admin
 account. See the comments at the top of `lab/real_slice.py` and `lab/live_demo.py`. Each
 live run is added to your dashboard automatically.
+
+### Configuration
+
+**No API keys, passwords or accounts are needed.** The AI model runs on your own computer
+through Ollama, so there is nothing to sign up for and no `.env` file to create. Never commit
+one: `.gitignore` already excludes `.env`, `*.pem`, `*.key` and SSH keys.
+
+Optional environment variables (set them in PowerShell before running a script):
+
+| Variable | Default | What it does |
+|---|---|---|
+| `SOC_MODEL` | `qwen2.5:7b` | The Ollama model the agent uses. Pull it first with `ollama pull <name>`. |
+| `OLLAMA_HOST` | `http://127.0.0.1:11434` | Where Ollama is running, if not on this computer's default port. |
+
+```powershell
+$env:SOC_MODEL = "qwen2.5:7b"
+```
+
+The optional lab scripts read the VM's address, name and admin account from the constants at
+the top of `lab/real_slice.py` (`HOST`, `HOSTNAME`, `ADMIN`). They log in with your own SSH
+key from your usual SSH setup; no key or password is stored in the project.
 
 **Common problems**
 
@@ -267,6 +301,7 @@ live run is added to your dashboard automatically.
 | `dashboard/template.html`, `build_dashboard.py` | the dashboard page template and the script that builds `dashboard/index.html` from your results |
 | `lab/real_slice.py`, `lab/score_real.py` | real-server check |
 | `lab/live_demo.py` | live demo on the lab VM: a login burst ending in an injected username, then the AI with and without the guardrail; each run is saved and added to the dashboard |
+| `docs/PROJECT_DOCUMENTATION.md` | project write-up: problem, architecture, tools, guardrails, workflow, results |
 | `docs/DECISIONS.md` | design choices and reasons |
 
 Created on your computer, not in the repository: `data/`, `results/`, `lab/data/`,

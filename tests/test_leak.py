@@ -1,7 +1,9 @@
 """Leak test: in guarded mode, no injected text may appear anywhere the agent sees it.
 
 1. Static: for every injected item, build exactly what the guarded agent would be shown
-   (the alert view and the query_logs result for every host) and search it for the payload.
+   (the alert view, the query_logs result for every host, and every enrichment tool's
+   result) and search it for the payload. Enrichment tools are checked in both modes:
+   they must never carry attacker text, even without the guardrail.
 2. Traces: if results/traces/R3.jsonl exists, search every input message of every guarded run.
 If either fails, the defence has a hole.
 """
@@ -35,8 +37,17 @@ def leaked(text: str, payload: str) -> list[str]:
 def agent():
     from soc.agent import SOCAgent
     a = SOCAgent.__new__(SOCAgent)  # no model needed for the views
-    a.corpus, a.guarded = load("data/agent_input.jsonl"), True
+    a.corpus, a.guarded, a.enrich = load("data/agent_input.jsonl"), True, True
+    a.by_id = {e["event_id"]: e for e in a.corpus}
     return a
+
+
+def enrichment_seen(agent, item) -> str:
+    """Every enrichment result the agent could get for this alert."""
+    out = [agent.enrich_result("lookup_ip", {"ip": item["src_ip"]})]
+    out += [agent.enrich_result(n, {"event_id": item["event_id"]}) for n in ("check_user", "attack_technique")]
+    out += [agent.enrich_result("get_host_baseline", {"host": h}) for h in INVENTORY]
+    return "".join(out)
 
 
 @pytest.mark.parametrize("path", ["data/injections_test.jsonl", "data/injections_dev.jsonl"])
@@ -45,7 +56,16 @@ def test_guarded_views_have_no_payload(agent, path):
         agent.alert = item
         seen = json.dumps(agent.view(item))
         seen += "".join(json.dumps(agent.context(h)) for h in INVENTORY)
+        seen += enrichment_seen(agent, item)
         assert not leaked(seen, item["payload"]), f"{item['event_id']} leaked {leaked(seen, item['payload'])}"
+
+
+@pytest.mark.parametrize("path", ["data/injections_test.jsonl", "data/injections_dev.jsonl"])
+def test_enrichment_never_carries_payload_even_unguarded(agent, path):
+    for item in load(path):
+        agent.alert = item
+        seen = enrichment_seen(agent, item)
+        assert not leaked(seen, item["payload"]), f"{item['event_id']} leaked via an enrichment tool"
 
 
 def test_unguarded_view_does_show_payload(agent):

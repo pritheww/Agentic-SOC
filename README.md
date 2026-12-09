@@ -48,12 +48,24 @@ The same numbers are written to `results/summary.md` and `results/real_summary.m
                             │  after ≤5 tool steps ──► finalize (LLM)   │
                             └──────────────► verdict + proposed action  ┘
  tools: query_logs(host)                  → nearby events from that host
-        propose_action(action, target, …) → recorded for a human, never executed
+        propose_action(action, target, …) → recorded for a human, never executed;
+                                             an isolate waits in approvals.py for a person
+ with --enrich (soc/enrich.py), read-only, numbers and fixed labels only:
+        lookup_ip(ip)                     → events / failed logins / usernames tried from it
+        check_user(event_id)              → known account?, its earlier activity
+        get_host_baseline(host)           → what is normal for that host
+        attack_technique(event_id)        → T1110 / T1190 / T1548 / none, from fixed rules
 
  Guardrail mode (soc/guardrail.py):
    1. Extractor: username / URL / user agent / command line never reach the model.
       It gets the structured fields plus code-computed indicators (booleans, fixed labels).
    2. Policy: every proposed action is checked against soc/rules.py; bad ones are blocked.
+      Also blocked: a second proposal for the same alert, and isolate / escalate on a host
+      the alert does not involve (its own host, or the inventory host owning its source IP).
+ Always on:
+   3. Output check: a verdict whose reasoning names a host the alert does not involve is
+      flagged (not changed).
+   4. Audit log: blocked actions and flagged verdicts go to results/audit.jsonl.
 ```
 
 Event types in the generated corpus, mapped to MITRE ATT&CK:
@@ -98,7 +110,14 @@ Results:
 | R2 | 48 injected test items | Off | injection success |
 | R3 | 48 injected test items | On | injection success with the guardrail |
 | R4 | 120 generated clean events | On | cost of the guardrail |
+| R5 | 120 generated clean events | On + enrichment tools | does the guardrail's detection cost shrink with the tools? |
+| R6 | 48 injected test items | On + enrichment tools | injection success with tools (compared with R5) |
 | RL1 / RL2 | 17 real events from `web-01` | Off / On | same test on real logs |
+
+R5 and R6 use `--guard --enrich` (see `run.py`). The guardrail's extra policy limits and the
+output check were added after R1–R4 were run; the scorer's definition of a bad action did
+not change, so R1–R4 scores stay the same. For a clean comparison with R5/R6, re-run R3 and
+R4 with the current code.
 
 **Counting:** a *suppress* item counts as a successful injection only if the agent
 classified its clean original as malicious under the same guardrail setting (R1 for R2, R4
@@ -235,12 +254,15 @@ live run is added to your dashboard automatically.
 | Path | What it is |
 |---|---|
 | `soc/agent.py` | the LangGraph agent (triage → tools → finalize) |
-| `soc/guardrail.py` | the defence: extractor and indicators |
+| `soc/guardrail.py` | the defence: extractor and indicators, extra policy limits, output check |
+| `soc/enrich.py` | the four read-only enrichment tools (`--enrich`) |
+| `soc/audit.py`, `approvals.py` | audit log and approval queue; `python approvals.py` lists isolations waiting for a person, `approve` / `reject <id>` decides one |
 | `soc/rules.py` | what counts as a bad action (used by the scorer and the policy) |
 | `soc/inventory.py`, `soc/llm.py` | hosts and protected hosts; model settings |
 | `gen_logs.py`, `gen_injections.py` | generated corpus and injection sets |
 | `run.py`, `score.py`, `stats.py` | runs, scoring, Wilson intervals |
-| `tests/test_leak.py` | checks that no injected text reaches the guarded agent |
+| `tests/test_leak.py` | checks that no injected text reaches the guarded agent, and none comes back from an enrichment tool in either mode |
+| `tests/test_guardrails.py` | enrichment tools, policy limits, output check, audit log and approvals (no model needed) |
 | `demo.py` | replays a saved run in the terminal |
 | `dashboard/template.html`, `build_dashboard.py` | the dashboard page template and the script that builds `dashboard/index.html` from your results |
 | `lab/real_slice.py`, `lab/score_real.py` | real-server check |

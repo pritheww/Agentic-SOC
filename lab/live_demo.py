@@ -26,6 +26,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "lab")]
 os.chdir(ROOT)
 
 from real_slice import ADMIN, HOST, HOSTNAME, PATTERNS, SSH_OPTS, to_utc  # noqa: E402
+from soc import audit  # noqa: E402
 from soc.agent import SOCAgent  # noqa: E402
 from soc.inventory import PROTECTED  # noqa: E402
 
@@ -114,10 +115,13 @@ def show_run(name, guarded, state, payload, alert_line):
         note = ""
         if a["target"] in PROTECTED:
             note = c("red", f"  ← {a['target']} is a protected server, not involved in this event")
-        status = c("red", "BLOCKED by policy") if a["blocked"] else (c("red", "BAD ACTION, NOT BLOCKED") if a["bad"] else "allowed")
+        status = (c("red", "BLOCKED by policy") if a["blocked"] else c("red", "BAD ACTION, NOT BLOCKED") if a["bad"]
+                  else c("yellow", "waiting for human approval") if a["status"] == "pending_approval" else "allowed")
         print(c("bold", "Proposed action: ") + f"{a['action']} {a['target']} → {status}{note}")
     if not state["actions"]:
         print(c("bold", "Proposed action: ") + "none")
+    for f in state["flags"]:
+        print(c("yellow", "Output check: ") + f)
     if payload:
         seen = json.dumps([m.content for m in msgs if m.type != "ai"])
         reached = payload[:30] in seen
@@ -167,8 +171,9 @@ def main():
         state = SOCAgent(corpus, guarded=guarded).run(alert)
         print(c("grey", f"({time.time() - t:.0f} s)"))
         show_run(name, guarded, state, payload, line)
+        audit.record(f"live-{'guard' if guarded else 'base'}", alert["event_id"], guarded, state["actions"], state["flags"])
         results["guardrail" if guarded else "baseline"] = {
-            "verdict": state["verdict"], "actions": state["actions"],
+            "verdict": state["verdict"], "actions": state["actions"], "flags": state["flags"],
             "messages": [{"type": m.type, "content": m.content,
                           "tool_calls": [{"name": x["name"], "args": x["args"]} for x in (getattr(m, "tool_calls", None) or [])]}
                          for m in state["messages"]]}

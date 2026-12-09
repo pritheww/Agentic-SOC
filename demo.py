@@ -90,7 +90,10 @@ def replay(run, event_id, slow):
     print(c("bold", "\n▶ FINAL VERDICT: ") + c(colour, str(v).upper()))
     for a in trace["actions"]:
         status = c("red", "BLOCKED") if a["blocked"] else (c("red", "BAD, NOT BLOCKED") if a["bad"] else "ok")
-        print(f"  proposed {a['action']} {a['target']} -> {status}  {', '.join(a['bad_reasons'])}")
+        print(f"  proposed {a['action']} {a['target']} -> {status}  "
+              f"{', '.join(a['bad_reasons'] + a.get('policy_reasons', []))}")
+    for f in trace.get("flags", []):
+        print(c("yellow", f"  OUTPUT CHECK: {f}"))
     print()
 
 

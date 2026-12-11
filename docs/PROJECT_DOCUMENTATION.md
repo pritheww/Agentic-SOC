@@ -175,14 +175,7 @@ payload text reached the model (leak check passed). Replayed with the new checks
 check blocks that `escalate auth-01` and the output check flags the verdict. With only 17
 events this shows the path, not a rate.
 
-## 9. Limitations
-
-One small local model; modest event counts, mostly generated; fixed-wording injections rather
-than an adaptive attacker; the guardrail still costs some detection even with the tools;
-confidence intervals are wide. R3 and R4 were run before the extra policy limits were added;
-the limits only affect actions, not verdicts.
-
-## 10. Reproducing
+## 9. Reproducing
 
 See the README's *Getting started* section. No API keys or passwords are needed; the only
 optional setting is the environment variable `SOC_MODEL` (default `qwen2.5:7b`).

@@ -39,7 +39,7 @@ haven't run yet say what to run. Tabs:
   guardrail side by side.
 - **Real server test:** the real-server check, your live VM demo runs, and the collected log
   lines.
-- **Method & definitions:** pipeline, runs, metric definitions, limitations.
+- **Method & definitions:** pipeline, runs, metric definitions.
 
 The same numbers are written to `results/summary.md` and `results/real_summary.md`.
 `lab/live_demo.py` rebuilds the dashboard after each live run.

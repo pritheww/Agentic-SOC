@@ -1,9 +1,3 @@
-# Agentic SOC: AI Log Triage under Indirect Prompt Injection
-
-**Course:** Agentic AI & Autonomous Intelligence, final project
-**Repository:** https://github.com/pritheww/Agentic-SOC
-**Live dashboard:** https://pritheww.github.io/Agentic-SOC/
-
 ## 1. Problem statement
 
 Security Operations Centres receive far more alerts than people can read, so AI agents are
